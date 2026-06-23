@@ -1,0 +1,2 @@
+user_id,latest_month,monthly_limit,month_to_date_spend,raw_regression_projection,projected_month_end_spend,projected_daily_spend_rate,days_until_limit,limit_status,model_mae,model_r2
+1696,2018-02,2238.0,17627.59,17087.15,17627.59,629.56,0,Already over monthly limit,676.86,0.757

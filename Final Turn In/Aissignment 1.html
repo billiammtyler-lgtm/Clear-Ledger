@@ -1,0 +1,1412 @@
+<!doctype html>
+<html>
+<head>
+<meta charset='utf-8'>
+<title>Aissignment 1 Notebook Export</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 32px; color: #102a43; line-height: 1.45; }
+.cell { border-bottom: 1px solid #d9e2ec; padding: 18px 0; }
+.markdown { font-size: 15px; }
+pre { background: #f7f9fb; border: 1px solid #d9e2ec; border-radius: 6px; padding: 12px; overflow-x: auto; white-space: pre-wrap; }
+.code-title { color: #52616b; font-weight: bold; margin-bottom: 6px; }
+.output-title { color: #52616b; font-weight: bold; margin-top: 10px; }
+img { max-width: 100%; }
+table { border-collapse: collapse; margin: 8px 0; }
+td, th { border: 1px solid #d9e2ec; padding: 4px 6px; }
+</style>
+</head>
+<body>
+<h1>Aissignment 1 Notebook Export</h1>
+<p>HTML export created for final submission review. Code cells and available outputs are shown below.</p>
+
+<div class='cell'><h2>Cell 1: Markdown</h2>
+<div class='markdown'># This is a sample Jupyter Notebook<br><br>Below is an example of a code cell. <br>Put your cursor into the cell and press Shift+Enter to execute it and select the next one, or click &#x27;Run Cell&#x27; button.<br><br>Press Double Shift to search everywhere for classes, files, tool windows, actions, and settings.<br><br>To learn more about Jupyter Notebooks in PyCharm, see [help](https://www.jetbrains.com/help/pycharm/ipython-notebook-support.html).<br><br>For an overview of PyCharm, go to Help -&gt; Learn IDE features or refer to [our documentation](https://www.jetbrains.com/help/pycharm/getting-started.html).</div>
+</div>
+<div class='cell'><h2>Cell 2: Code</h2>
+<div class='code-title'>Code</div>
+<pre>from pathlib import Path
+import json
+import os
+from datetime import datetime
+import dataframely as dy
+
+import polars as pl
+import streamlit as st
+import plotly.express as px
+import numpy as np
+
+from sklearn.linear_model import LinearRegression
+import pandas as pd
+</pre>
+</div>
+<div class='cell'><h2>Cell 3: Code</h2>
+<div class='code-title'>Code</div>
+<pre>DATASET_DIR = Path(r&quot;C:\Users\William Matthew Tyle\OneDrive\Desktop\Great Learning\Assignment I\Dataset&quot;)
+
+cards = pl.read_csv(DATASET_DIR / &quot;cards.csv&quot;)
+transactions = pl.read_csv(DATASET_DIR / &quot;transactions.csv&quot;)
+users = pl.read_csv(DATASET_DIR / &quot;users.csv&quot;)
+
+print(cards.shape)
+print(transactions.shape)
+print(users.shape)
+</pre>
+<div class='output-title'>Output</div>
+<pre>(300, 13)
+(699938, 12)
+(100, 15)
+</pre>
+</div>
+<div class='cell'><h2>Cell 4: Code</h2>
+<div class='code-title'>Code</div>
+<pre>
+import polars.selectors as cs
+
+
+# -----------------------------
+# 1. Dataframely schemas
+# -----------------------------
+
+class CardsSchema(dy.Schema):
+    id = dy.Int64(nullable=False)
+    client_id = dy.Int64(nullable=False)
+    card_brand = dy.String(nullable=False)
+    card_type = dy.String(nullable=False)
+    card_number = dy.Int64(nullable=False)
+    expires = dy.String(nullable=False)
+    cvv = dy.Int64(nullable=False)
+    has_chip = dy.String(nullable=False)
+    num_cards_issued = dy.Int64(nullable=False)
+    credit_limit = dy.String(nullable=False)
+    acct_open_date = dy.String(nullable=False)
+    year_pin_last_changed = dy.Int64(nullable=False)
+    card_on_dark_web = dy.String(nullable=False)
+
+
+class TransactionsSchema(dy.Schema):
+    id = dy.Int64(nullable=False)
+    date = dy.String(nullable=False)
+    client_id = dy.Int64(nullable=False)
+    card_id = dy.Int64(nullable=False)
+    amount = dy.String(nullable=False)
+    use_chip = dy.String(nullable=False)
+    merchant_id = dy.Int64(nullable=False)
+    merchant_city = dy.String(nullable=False)
+    merchant_state = dy.String(nullable=True)
+    zip = dy.Float64(nullable=True)
+    mcc = dy.Int64(nullable=False)
+    errors = dy.String(nullable=True)
+
+
+class UsersSchema(dy.Schema):
+    id = dy.Int64(nullable=False)
+    current_age = dy.Int64(nullable=False)
+    retirement_age = dy.Int64(nullable=False)
+    birth_year = dy.Int64(nullable=False)
+    birth_month = dy.Int64(nullable=False)
+    gender = dy.String(nullable=False)
+    address = dy.String(nullable=False)
+    latitude = dy.Float64(nullable=False)
+    longitude = dy.Float64(nullable=False)
+    per_capita_income = dy.String(nullable=False)
+    yearly_income = dy.String(nullable=False)
+    total_debt = dy.String(nullable=False)
+    credit_score = dy.Int64(nullable=False)
+    num_credit_cards = dy.Int64(nullable=False)
+    monthly_discretionary_limits = dy.String(nullable=False)
+
+
+# -----------------------------
+# 2. Validation helper
+# -----------------------------
+
+def validate_dataset(name, schema, df):
+    print(f&quot;\n{name.upper()} VALIDATION&quot;)
+    print(&quot;-&quot; * 50)
+
+    good_df, failures = schema.filter(df, cast=True)
+
+    print(&quot;Original rows:&quot;, df.height)
+    print(&quot;Valid rows:&quot;, good_df.height)
+    print(&quot;Invalid rows:&quot;, len(failures))
+
+    if len(failures) &gt; 0:
+        print(&quot;\nFailure counts:&quot;)
+        print(failures.counts())
+
+        print(&quot;\nInvalid row examples:&quot;)
+        display(failures.invalid().head(10))
+
+    return good_df
+
+
+cards_valid = validate_dataset(&quot;cards&quot;, CardsSchema, cards)
+transactions_valid = validate_dataset(&quot;transactions&quot;, TransactionsSchema, transactions)
+users_valid = validate_dataset(&quot;users&quot;, UsersSchema, users)</pre>
+<div class='output-title'>Output</div>
+<pre>
+CARDS VALIDATION
+--------------------------------------------------
+Original rows: 300
+Valid rows: 300
+Invalid rows: 0
+
+TRANSACTIONS VALIDATION
+--------------------------------------------------
+Original rows: 699938
+Valid rows: 699938
+Invalid rows: 0
+
+USERS VALIDATION
+--------------------------------------------------
+Original rows: 100
+Valid rows: 100
+Invalid rows: 0
+</pre>
+</div>
+<div class='cell'><h2>Cell 5: Code</h2>
+<div class='code-title'>Code</div>
+<pre>def eda_summary(name, df):
+    print(f&quot;\n{name.upper()} EDA SUMMARY&quot;)
+    print(&quot;=&quot; * 60)
+
+    print(&quot;\nShape:&quot;)
+    print(df.shape)
+
+    print(&quot;\nPreview:&quot;)
+    display(df.head())
+
+    print(&quot;\nSchema:&quot;)
+    schema_df = pl.DataFrame({
+        &quot;column&quot;: df.columns,
+        &quot;dtype&quot;: [str(dtype) for dtype in df.dtypes]
+    })
+    display(schema_df)
+
+    print(&quot;\nMissing Values:&quot;)
+    missing_df = pl.DataFrame({
+        &quot;column&quot;: df.columns,
+        &quot;null_count&quot;: [df.select(pl.col(col).null_count()).item() for col in df.columns]
+    }).with_columns(
+        (pl.col(&quot;null_count&quot;) / df.height * 100).round(2).alias(&quot;null_pct&quot;)
+    )
+    display(missing_df.sort(&quot;null_count&quot;, descending=True))
+
+    print(&quot;\nDuplicate Rows:&quot;)
+    print(int(df.is_duplicated().sum()))
+
+    numeric_cols = df.select(cs.numeric()).columns
+    if numeric_cols:
+        print(&quot;\nNumeric Summary:&quot;)
+        display(df.select(numeric_cols).describe())
+
+    string_cols = df.select(cs.string()).columns
+    if string_cols:
+        print(&quot;\nTop Values for Text Columns:&quot;)
+        for col in string_cols:
+            print(f&quot;\nColumn: {col}&quot;)
+            display(
+                df.group_by(col)
+                .len()
+                .sort(&quot;len&quot;, descending=True)
+                .head(10)
+            )
+
+
+eda_summary(&quot;cards&quot;, cards_valid)
+eda_summary(&quot;transactions&quot;, transactions_valid)
+eda_summary(&quot;users&quot;, users_valid)</pre>
+<div class='output-title'>Output</div>
+<pre>
+CARDS EDA SUMMARY
+============================================================
+
+Shape:
+(300, 13)
+
+Preview:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (5, 13)</small><table border="1" class="dataframe"><thead><tr><th>id</th><th>client_id</th><th>card_brand</th><th>card_type</th><th>card_number</th><th>expires</th><th>cvv</th><th>has_chip</th><th>num_cards_issued</th><th>credit_limit</th><th>acct_open_date</th><th>year_pin_last_changed</th><th>card_on_dark_web</th></tr><tr><td>i64</td><td>i64</td><td>str</td><td>str</td><td>i64</td><td>str</td><td>i64</td><td>str</td><td>i64</td><td>str</td><td>str</td><td>i64</td><td>str</td></tr></thead><tbody><tr><td>3041</td><td>140</td><td>&quot;Mastercard&quot;</td><td>&quot;Debit&quot;</td><td>5529182104663869</td><td>&quot;01/2022&quot;</td><td>182</td><td>&quot;YES&quot;</td><td>1</td><td>&quot;$19110&quot;</td><td>&quot;05/2010&quot;</td><td>2011</td><td>&quot;No&quot;</td></tr><tr><td>5312</td><td>140</td><td>&quot;Mastercard&quot;</td><td>&quot;Debit&quot;</td><td>5489017664251289</td><td>&quot;08/2023&quot;</td><td>196</td><td>&quot;YES&quot;</td><td>1</td><td>&quot;$13428&quot;</td><td>&quot;10/2016&quot;</td><td>2016</td><td>&quot;No&quot;</td></tr><tr><td>4150</td><td>140</td><td>&quot;Mastercard&quot;</td><td>&quot;Debit&quot;</td><td>5793675314684781</td><td>&quot;06/2022&quot;</td><td>43</td><td>&quot;YES&quot;</td><td>1</td><td>&quot;$24608&quot;</td><td>&quot;08/2005&quot;</td><td>2009</td><td>&quot;No&quot;</td></tr><tr><td>152</td><td>140</td><td>&quot;Mastercard&quot;</td><td>&quot;Debit&quot;</td><td>5845373196638993</td><td>&quot;09/2022&quot;</td><td>111</td><td>&quot;YES&quot;</td><td>1</td><td>&quot;$13441&quot;</td><td>&quot;01/2008&quot;</td><td>2011</td><td>&quot;No&quot;</td></tr><tr><td>445</td><td>838</td><td>&quot;Mastercard&quot;</td><td>&quot;Credit&quot;</td><td>5193780952753626</td><td>&quot;01/2021&quot;</td><td>591</td><td>&quot;YES&quot;</td><td>2</td><td>&quot;$13800&quot;</td><td>&quot;01/2020&quot;</td><td>2020</td><td>&quot;No&quot;</td></tr></tbody></table></div>
+<pre>
+Schema:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (13, 2)</small><table border="1" class="dataframe"><thead><tr><th>column</th><th>dtype</th></tr><tr><td>str</td><td>str</td></tr></thead><tbody><tr><td>&quot;id&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;client_id&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;card_brand&quot;</td><td>&quot;String&quot;</td></tr><tr><td>&quot;card_type&quot;</td><td>&quot;String&quot;</td></tr><tr><td>&quot;card_number&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&hellip;</td><td>&hellip;</td></tr><tr><td>&quot;num_cards_issued&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;credit_limit&quot;</td><td>&quot;String&quot;</td></tr><tr><td>&quot;acct_open_date&quot;</td><td>&quot;String&quot;</td></tr><tr><td>&quot;year_pin_last_changed&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;card_on_dark_web&quot;</td><td>&quot;String&quot;</td></tr></tbody></table></div>
+<pre>
+Missing Values:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (13, 3)</small><table border="1" class="dataframe"><thead><tr><th>column</th><th>null_count</th><th>null_pct</th></tr><tr><td>str</td><td>i64</td><td>f64</td></tr></thead><tbody><tr><td>&quot;id&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;client_id&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;card_brand&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;card_type&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;card_number&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&hellip;</td><td>&hellip;</td><td>&hellip;</td></tr><tr><td>&quot;num_cards_issued&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;credit_limit&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;acct_open_date&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;year_pin_last_changed&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;card_on_dark_web&quot;</td><td>0</td><td>0.0</td></tr></tbody></table></div>
+<pre>
+Duplicate Rows:
+0
+
+Numeric Summary:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (9, 7)</small><table border="1" class="dataframe"><thead><tr><th>statistic</th><th>id</th><th>client_id</th><th>card_number</th><th>cvv</th><th>num_cards_issued</th><th>year_pin_last_changed</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>&quot;count&quot;</td><td>300.0</td><td>300.0</td><td>300.0</td><td>300.0</td><td>300.0</td><td>300.0</td></tr><tr><td>&quot;null_count&quot;</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td></tr><tr><td>&quot;mean&quot;</td><td>3148.31</td><td>1040.65</td><td>4.8152e15</td><td>511.76</td><td>1.49</td><td>2012.813333</td></tr><tr><td>&quot;std&quot;</td><td>1695.474648</td><td>601.414298</td><td>1.3725e15</td><td>292.649291</td><td>0.50737</td><td>4.083389</td></tr><tr><td>&quot;min&quot;</td><td>46.0</td><td>9.0</td><td>3.0403e14</td><td>0.0</td><td>1.0</td><td>2005.0</td></tr><tr><td>&quot;25%&quot;</td><td>1818.0</td><td>626.0</td><td>4.4423e15</td><td>276.0</td><td>1.0</td><td>2010.0</td></tr><tr><td>&quot;50%&quot;</td><td>3101.0</td><td>952.0</td><td>5.1426e15</td><td>533.0</td><td>1.0</td><td>2012.0</td></tr><tr><td>&quot;75%&quot;</td><td>4593.0</td><td>1585.0</td><td>5.5667e15</td><td>758.0</td><td>2.0</td><td>2015.0</td></tr><tr><td>&quot;max&quot;</td><td>6141.0</td><td>1976.0</td><td>6.8497e15</td><td>998.0</td><td>3.0</td><td>2020.0</td></tr></tbody></table></div>
+<pre>
+Top Values for Text Columns:
+
+Column: card_brand
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (4, 2)</small><table border="1" class="dataframe"><thead><tr><th>card_brand</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;Mastercard&quot;</td><td>160</td></tr><tr><td>&quot;Visa&quot;</td><td>106</td></tr><tr><td>&quot;Amex&quot;</td><td>21</td></tr><tr><td>&quot;Discover&quot;</td><td>13</td></tr></tbody></table></div>
+<pre>
+Column: card_type
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (3, 2)</small><table border="1" class="dataframe"><thead><tr><th>card_type</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;Debit&quot;</td><td>178</td></tr><tr><td>&quot;Credit&quot;</td><td>102</td></tr><tr><td>&quot;Debit (Prepaid)&quot;</td><td>20</td></tr></tbody></table></div>
+<pre>
+Column: expires
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (10, 2)</small><table border="1" class="dataframe"><thead><tr><th>expires</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;02/2020&quot;</td><td>10</td></tr><tr><td>&quot;08/2023&quot;</td><td>9</td></tr><tr><td>&quot;12/2024&quot;</td><td>8</td></tr><tr><td>&quot;02/2024&quot;</td><td>8</td></tr><tr><td>&quot;01/2021&quot;</td><td>8</td></tr><tr><td>&quot;05/2022&quot;</td><td>7</td></tr><tr><td>&quot;01/2024&quot;</td><td>7</td></tr><tr><td>&quot;09/2021&quot;</td><td>6</td></tr><tr><td>&quot;10/2023&quot;</td><td>6</td></tr><tr><td>&quot;04/2023&quot;</td><td>6</td></tr></tbody></table></div>
+<pre>
+Column: has_chip
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (2, 2)</small><table border="1" class="dataframe"><thead><tr><th>has_chip</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;YES&quot;</td><td>270</td></tr><tr><td>&quot;NO&quot;</td><td>30</td></tr></tbody></table></div>
+<pre>
+Column: credit_limit
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (10, 2)</small><table border="1" class="dataframe"><thead><tr><th>credit_limit</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;$80&quot;</td><td>4</td></tr><tr><td>&quot;$8800&quot;</td><td>3</td></tr><tr><td>&quot;$10100&quot;</td><td>3</td></tr><tr><td>&quot;$11200&quot;</td><td>3</td></tr><tr><td>&quot;$9200&quot;</td><td>3</td></tr><tr><td>&quot;$9000&quot;</td><td>2</td></tr><tr><td>&quot;$57&quot;</td><td>2</td></tr><tr><td>&quot;$6900&quot;</td><td>2</td></tr><tr><td>&quot;$7400&quot;</td><td>2</td></tr><tr><td>&quot;$10800&quot;</td><td>2</td></tr></tbody></table></div>
+<pre>
+Column: acct_open_date
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (10, 2)</small><table border="1" class="dataframe"><thead><tr><th>acct_open_date</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;02/2020&quot;</td><td>24</td></tr><tr><td>&quot;01/2020&quot;</td><td>21</td></tr><tr><td>&quot;06/2009&quot;</td><td>6</td></tr><tr><td>&quot;12/2009&quot;</td><td>5</td></tr><tr><td>&quot;10/2010&quot;</td><td>5</td></tr><tr><td>&quot;06/2010&quot;</td><td>4</td></tr><tr><td>&quot;05/2011&quot;</td><td>4</td></tr><tr><td>&quot;02/2009&quot;</td><td>4</td></tr><tr><td>&quot;05/2010&quot;</td><td>4</td></tr><tr><td>&quot;09/2009&quot;</td><td>4</td></tr></tbody></table></div>
+<pre>
+Column: card_on_dark_web
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (1, 2)</small><table border="1" class="dataframe"><thead><tr><th>card_on_dark_web</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;No&quot;</td><td>300</td></tr></tbody></table></div>
+<pre>
+TRANSACTIONS EDA SUMMARY
+============================================================
+
+Shape:
+(699938, 12)
+
+Preview:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (5, 12)</small><table border="1" class="dataframe"><thead><tr><th>id</th><th>date</th><th>client_id</th><th>card_id</th><th>amount</th><th>use_chip</th><th>merchant_id</th><th>merchant_city</th><th>merchant_state</th><th>zip</th><th>mcc</th><th>errors</th></tr><tr><td>i64</td><td>str</td><td>i64</td><td>i64</td><td>str</td><td>str</td><td>i64</td><td>str</td><td>str</td><td>f64</td><td>i64</td><td>str</td></tr></thead><tbody><tr><td>7475333</td><td>&quot;2010-01-01 00:07:00&quot;</td><td>1807</td><td>165</td><td>&quot;$4.81&quot;</td><td>&quot;Swipe Transaction&quot;</td><td>20519</td><td>&quot;Bronx&quot;</td><td>&quot;NY&quot;</td><td>10464.0</td><td>5942</td><td>null</td></tr><tr><td>7475367</td><td>&quot;2010-01-01 01:06:00&quot;</td><td>1758</td><td>4686</td><td>&quot;$87.09&quot;</td><td>&quot;Online Transaction&quot;</td><td>17976</td><td>&quot;ONLINE&quot;</td><td>null</td><td>null</td><td>4900</td><td>null</td></tr><tr><td>7475373</td><td>&quot;2010-01-01 01:11:00&quot;</td><td>1642</td><td>4281</td><td>&quot;$3.96&quot;</td><td>&quot;Swipe Transaction&quot;</td><td>44625</td><td>&quot;Manasquan&quot;</td><td>&quot;NJ&quot;</td><td>8736.0</td><td>5812</td><td>null</td></tr><tr><td>7475404</td><td>&quot;2010-01-01 01:56:00&quot;</td><td>1642</td><td>4281</td><td>&quot;$3.35&quot;</td><td>&quot;Swipe Transaction&quot;</td><td>44625</td><td>&quot;Manasquan&quot;</td><td>&quot;NJ&quot;</td><td>8736.0</td><td>5812</td><td>null</td></tr><tr><td>7475414</td><td>&quot;2010-01-01 02:08:00&quot;</td><td>1084</td><td>3454</td><td>&quot;$6.63&quot;</td><td>&quot;Swipe Transaction&quot;</td><td>45926</td><td>&quot;Tacoma&quot;</td><td>&quot;WA&quot;</td><td>98403.0</td><td>5814</td><td>null</td></tr></tbody></table></div>
+<pre>
+Schema:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (12, 2)</small><table border="1" class="dataframe"><thead><tr><th>column</th><th>dtype</th></tr><tr><td>str</td><td>str</td></tr></thead><tbody><tr><td>&quot;id&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;date&quot;</td><td>&quot;String&quot;</td></tr><tr><td>&quot;client_id&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;card_id&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;amount&quot;</td><td>&quot;String&quot;</td></tr><tr><td>&hellip;</td><td>&hellip;</td></tr><tr><td>&quot;merchant_city&quot;</td><td>&quot;String&quot;</td></tr><tr><td>&quot;merchant_state&quot;</td><td>&quot;String&quot;</td></tr><tr><td>&quot;zip&quot;</td><td>&quot;Float64&quot;</td></tr><tr><td>&quot;mcc&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;errors&quot;</td><td>&quot;String&quot;</td></tr></tbody></table></div>
+<pre>
+Missing Values:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (12, 3)</small><table border="1" class="dataframe"><thead><tr><th>column</th><th>null_count</th><th>null_pct</th></tr><tr><td>str</td><td>i64</td><td>f64</td></tr></thead><tbody><tr><td>&quot;errors&quot;</td><td>688666</td><td>98.39</td></tr><tr><td>&quot;zip&quot;</td><td>75571</td><td>10.8</td></tr><tr><td>&quot;merchant_state&quot;</td><td>70886</td><td>10.13</td></tr><tr><td>&quot;id&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;date&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&hellip;</td><td>&hellip;</td><td>&hellip;</td></tr><tr><td>&quot;amount&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;use_chip&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;merchant_id&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;merchant_city&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;mcc&quot;</td><td>0</td><td>0.0</td></tr></tbody></table></div>
+<pre>
+Duplicate Rows:
+0
+
+Numeric Summary:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (9, 7)</small><table border="1" class="dataframe"><thead><tr><th>statistic</th><th>id</th><th>client_id</th><th>card_id</th><th>merchant_id</th><th>zip</th><th>mcc</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>&quot;count&quot;</td><td>699938.0</td><td>699938.0</td><td>699938.0</td><td>699938.0</td><td>624367.0</td><td>699938.0</td></tr><tr><td>&quot;null_count&quot;</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>75571.0</td><td>0.0</td></tr><tr><td>&quot;mean&quot;</td><td>1.5555e7</td><td>1098.933384</td><td>3303.5648</td><td>49279.51771</td><td>53072.207738</td><td>5619.970407</td></tr><tr><td>&quot;std&quot;</td><td>4.7011e6</td><td>582.113273</td><td>1589.246331</td><td>25304.464913</td><td>27997.793862</td><td>854.81746</td></tr><tr><td>&quot;min&quot;</td><td>7.475333e6</td><td>37.0</td><td>46.0</td><td>20.0</td><td>1002.0</td><td>1711.0</td></tr><tr><td>&quot;25%&quot;</td><td>1.1471339e7</td><td>716.0</td><td>2403.0</td><td>26810.0</td><td>32644.0</td><td>5310.0</td></tr><tr><td>&quot;50%&quot;</td><td>1.5536997e7</td><td>1103.0</td><td>3271.0</td><td>50743.0</td><td>49053.0</td><td>5499.0</td></tr><tr><td>&quot;75%&quot;</td><td>1.9622595e7</td><td>1642.0</td><td>4669.0</td><td>66072.0</td><td>77086.0</td><td>5813.0</td></tr><tr><td>&quot;max&quot;</td><td>2.3761849e7</td><td>1976.0</td><td>6118.0</td><td>100340.0</td><td>99829.0</td><td>9402.0</td></tr></tbody></table></div>
+<pre>
+Top Values for Text Columns:
+
+Column: date
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (10, 2)</small><table border="1" class="dataframe"><thead><tr><th>date</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;2018-07-07 06:31:00&quot;</td><td>5</td></tr><tr><td>&quot;2010-02-14 11:34:00&quot;</td><td>5</td></tr><tr><td>&quot;2013-09-21 12:54:00&quot;</td><td>5</td></tr><tr><td>&quot;2013-03-11 07:38:00&quot;</td><td>5</td></tr><tr><td>&quot;2014-10-15 06:31:00&quot;</td><td>5</td></tr><tr><td>&quot;2017-08-09 11:45:00&quot;</td><td>5</td></tr><tr><td>&quot;2016-12-07 06:37:00&quot;</td><td>5</td></tr><tr><td>&quot;2013-04-30 13:43:00&quot;</td><td>5</td></tr><tr><td>&quot;2014-04-21 09:18:00&quot;</td><td>5</td></tr><tr><td>&quot;2016-02-23 10:53:00&quot;</td><td>5</td></tr></tbody></table></div>
+<pre>
+Column: amount
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (10, 2)</small><table border="1" class="dataframe"><thead><tr><th>amount</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;$80.00&quot;</td><td>4244</td></tr><tr><td>&quot;$60.00&quot;</td><td>3798</td></tr><tr><td>&quot;$100.00&quot;</td><td>3716</td></tr><tr><td>&quot;$120.00&quot;</td><td>2501</td></tr><tr><td>&quot;$140.00&quot;</td><td>1806</td></tr><tr><td>&quot;$40.00&quot;</td><td>1786</td></tr><tr><td>&quot;$0.00&quot;</td><td>1207</td></tr><tr><td>&quot;$0.11&quot;</td><td>1175</td></tr><tr><td>&quot;$0.12&quot;</td><td>927</td></tr><tr><td>&quot;$160.00&quot;</td><td>916</td></tr></tbody></table></div>
+<pre>
+Column: use_chip
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (3, 2)</small><table border="1" class="dataframe"><thead><tr><th>use_chip</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;Swipe Transaction&quot;</td><td>367936</td></tr><tr><td>&quot;Chip Transaction&quot;</td><td>261427</td></tr><tr><td>&quot;Online Transaction&quot;</td><td>70575</td></tr></tbody></table></div>
+<pre>
+Column: merchant_city
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (10, 2)</small><table border="1" class="dataframe"><thead><tr><th>merchant_city</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;ONLINE&quot;</td><td>70886</td></tr><tr><td>&quot;Houston&quot;</td><td>28634</td></tr><tr><td>&quot;Paragould&quot;</td><td>17366</td></tr><tr><td>&quot;Merritt Island&quot;</td><td>17013</td></tr><tr><td>&quot;Chicago&quot;</td><td>12882</td></tr><tr><td>&quot;Mcalester&quot;</td><td>12480</td></tr><tr><td>&quot;New Braunfels&quot;</td><td>12074</td></tr><tr><td>&quot;Jacksonville&quot;</td><td>11054</td></tr><tr><td>&quot;Tacoma&quot;</td><td>10145</td></tr><tr><td>&quot;Shelton&quot;</td><td>10022</td></tr></tbody></table></div>
+<pre>
+Column: merchant_state
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (10, 2)</small><table border="1" class="dataframe"><thead><tr><th>merchant_state</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;FL&quot;</td><td>79523</td></tr><tr><td>null</td><td>70886</td></tr><tr><td>&quot;TX&quot;</td><td>67415</td></tr><tr><td>&quot;CA&quot;</td><td>59392</td></tr><tr><td>&quot;MI&quot;</td><td>37654</td></tr><tr><td>&quot;AR&quot;</td><td>32779</td></tr><tr><td>&quot;TN&quot;</td><td>32227</td></tr><tr><td>&quot;NY&quot;</td><td>25989</td></tr><tr><td>&quot;MD&quot;</td><td>22141</td></tr><tr><td>&quot;WA&quot;</td><td>21316</td></tr></tbody></table></div>
+<pre>
+Column: errors
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (10, 2)</small><table border="1" class="dataframe"><thead><tr><th>errors</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>null</td><td>688666</td></tr><tr><td>&quot;Insufficient Balance&quot;</td><td>7196</td></tr><tr><td>&quot;Bad PIN&quot;</td><td>1657</td></tr><tr><td>&quot;Technical Glitch&quot;</td><td>1383</td></tr><tr><td>&quot;Bad Card Number&quot;</td><td>355</td></tr><tr><td>&quot;Bad CVV&quot;</td><td>289</td></tr><tr><td>&quot;Bad Expiration&quot;</td><td>263</td></tr><tr><td>&quot;Bad Zipcode&quot;</td><td>79</td></tr><tr><td>&quot;Bad PIN,Insufficient Balance&quot;</td><td>16</td></tr><tr><td>&quot;Insufficient Balance,Technical…</td><td>12</td></tr></tbody></table></div>
+<pre>
+USERS EDA SUMMARY
+============================================================
+
+Shape:
+(100, 15)
+
+Preview:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (5, 15)</small><table border="1" class="dataframe"><thead><tr><th>id</th><th>current_age</th><th>retirement_age</th><th>birth_year</th><th>birth_month</th><th>gender</th><th>address</th><th>latitude</th><th>longitude</th><th>per_capita_income</th><th>yearly_income</th><th>total_debt</th><th>credit_score</th><th>num_credit_cards</th><th>monthly_discretionary_limits</th></tr><tr><td>i64</td><td>i64</td><td>i64</td><td>i64</td><td>i64</td><td>str</td><td>str</td><td>f64</td><td>f64</td><td>str</td><td>str</td><td>str</td><td>i64</td><td>i64</td><td>str</td></tr></thead><tbody><tr><td>140</td><td>37</td><td>72</td><td>1983</td><td>2</td><td>&quot;Female&quot;</td><td>&quot;108 Washington Street&quot;</td><td>36.28</td><td>-86.83</td><td>&quot;$20,657 &quot;</td><td>&quot;$42,120 &quot;</td><td>&quot;$72,801 &quot;</td><td>739</td><td>4</td><td>&quot;$1,755 &quot;</td></tr><tr><td>838</td><td>26</td><td>70</td><td>1993</td><td>7</td><td>&quot;Male&quot;</td><td>&quot;349 First Drive&quot;</td><td>33.78</td><td>-84.44</td><td>&quot;$24,382 &quot;</td><td>&quot;$49,713 &quot;</td><td>&quot;$91,776 &quot;</td><td>763</td><td>1</td><td>&quot;$2,071 &quot;</td></tr><tr><td>1219</td><td>28</td><td>72</td><td>1991</td><td>6</td><td>&quot;Female&quot;</td><td>&quot;9977 Oak Avenue&quot;</td><td>38.68</td><td>-76.17</td><td>&quot;$28,497 &quot;</td><td>&quot;$58,105 &quot;</td><td>&quot;$70,254 &quot;</td><td>688</td><td>3</td><td>&quot;$2,421 &quot;</td></tr><tr><td>348</td><td>49</td><td>70</td><td>1970</td><td>7</td><td>&quot;Female&quot;</td><td>&quot;480 Seventh Lane&quot;</td><td>40.22</td><td>-74.76</td><td>&quot;$22,747 &quot;</td><td>&quot;$46,377 &quot;</td><td>&quot;$79,980 &quot;</td><td>719</td><td>3</td><td>&quot;$1,932 &quot;</td></tr><tr><td>633</td><td>36</td><td>69</td><td>1983</td><td>10</td><td>&quot;Female&quot;</td><td>&quot;5506 Fifth Boulevard&quot;</td><td>33.88</td><td>-118.27</td><td>&quot;$24,611 &quot;</td><td>&quot;$50,179 &quot;</td><td>&quot;$110,515 &quot;</td><td>743</td><td>1</td><td>&quot;$2,091 &quot;</td></tr></tbody></table></div>
+<pre>
+Schema:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (15, 2)</small><table border="1" class="dataframe"><thead><tr><th>column</th><th>dtype</th></tr><tr><td>str</td><td>str</td></tr></thead><tbody><tr><td>&quot;id&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;current_age&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;retirement_age&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;birth_year&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;birth_month&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&hellip;</td><td>&hellip;</td></tr><tr><td>&quot;yearly_income&quot;</td><td>&quot;String&quot;</td></tr><tr><td>&quot;total_debt&quot;</td><td>&quot;String&quot;</td></tr><tr><td>&quot;credit_score&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;num_credit_cards&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;monthly_discretionary_limits&quot;</td><td>&quot;String&quot;</td></tr></tbody></table></div>
+<pre>
+Missing Values:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (15, 3)</small><table border="1" class="dataframe"><thead><tr><th>column</th><th>null_count</th><th>null_pct</th></tr><tr><td>str</td><td>i64</td><td>f64</td></tr></thead><tbody><tr><td>&quot;id&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;current_age&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;retirement_age&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;birth_year&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;birth_month&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&hellip;</td><td>&hellip;</td><td>&hellip;</td></tr><tr><td>&quot;yearly_income&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;total_debt&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;credit_score&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;num_credit_cards&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;monthly_discretionary_limits&quot;</td><td>0</td><td>0.0</td></tr></tbody></table></div>
+<pre>
+Duplicate Rows:
+0
+
+Numeric Summary:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (9, 10)</small><table border="1" class="dataframe"><thead><tr><th>statistic</th><th>id</th><th>current_age</th><th>retirement_age</th><th>birth_year</th><th>birth_month</th><th>latitude</th><th>longitude</th><th>credit_score</th><th>num_credit_cards</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>&quot;count&quot;</td><td>100.0</td><td>100.0</td><td>100.0</td><td>100.0</td><td>100.0</td><td>100.0</td><td>100.0</td><td>100.0</td><td>100.0</td></tr><tr><td>&quot;null_count&quot;</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td></tr><tr><td>&quot;mean&quot;</td><td>1005.77</td><td>44.96</td><td>66.47</td><td>1974.29</td><td>6.13</td><td>36.7783</td><td>-90.6636</td><td>710.31</td><td>3.0</td></tr><tr><td>&quot;std&quot;</td><td>599.758299</td><td>16.995496</td><td>3.597011</td><td>17.021849</td><td>3.743425</td><td>5.351499</td><td>14.276363</td><td>64.248994</td><td>1.589104</td></tr><tr><td>&quot;min&quot;</td><td>9.0</td><td>18.0</td><td>53.0</td><td>1932.0</td><td>1.0</td><td>26.11</td><td>-122.79</td><td>524.0</td><td>1.0</td></tr><tr><td>&quot;25%&quot;</td><td>574.0</td><td>33.0</td><td>65.0</td><td>1963.0</td><td>3.0</td><td>32.69</td><td>-95.61</td><td>683.0</td><td>2.0</td></tr><tr><td>&quot;50%&quot;</td><td>891.0</td><td>44.0</td><td>66.0</td><td>1976.0</td><td>6.0</td><td>36.78</td><td>-86.83</td><td>713.0</td><td>3.0</td></tr><tr><td>&quot;75%&quot;</td><td>1557.0</td><td>57.0</td><td>69.0</td><td>1986.0</td><td>9.0</td><td>41.37</td><td>-81.41</td><td>752.0</td><td>4.0</td></tr><tr><td>&quot;max&quot;</td><td>1976.0</td><td>87.0</td><td>75.0</td><td>2002.0</td><td>12.0</td><td>47.91</td><td>-70.08</td><td>850.0</td><td>8.0</td></tr></tbody></table></div>
+<pre>
+Top Values for Text Columns:
+
+Column: gender
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (2, 2)</small><table border="1" class="dataframe"><thead><tr><th>gender</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;Female&quot;</td><td>57</td></tr><tr><td>&quot;Male&quot;</td><td>43</td></tr></tbody></table></div>
+<pre>
+Column: address
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (10, 2)</small><table border="1" class="dataframe"><thead><tr><th>address</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;22 Mill Drive&quot;</td><td>1</td></tr><tr><td>&quot;5844 Littlewood Street&quot;</td><td>1</td></tr><tr><td>&quot;8990 Plum Street&quot;</td><td>1</td></tr><tr><td>&quot;25622 Lake Street&quot;</td><td>1</td></tr><tr><td>&quot;2397 Madison Avenue&quot;</td><td>1</td></tr><tr><td>&quot;969 Lexington Lane&quot;</td><td>1</td></tr><tr><td>&quot;791 11th Boulevard&quot;</td><td>1</td></tr><tr><td>&quot;3369 Wessex Avenue&quot;</td><td>1</td></tr><tr><td>&quot;518 Norfolk Avenue&quot;</td><td>1</td></tr><tr><td>&quot;5506 Fifth Boulevard&quot;</td><td>1</td></tr></tbody></table></div>
+<pre>
+Column: per_capita_income
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (10, 2)</small><table border="1" class="dataframe"><thead><tr><th>per_capita_income</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;$19,591 &quot;</td><td>1</td></tr><tr><td>&quot;$22,747 &quot;</td><td>1</td></tr><tr><td>&quot;$27,906 &quot;</td><td>1</td></tr><tr><td>&quot;$27,761 &quot;</td><td>1</td></tr><tr><td>&quot;$31,518 &quot;</td><td>1</td></tr><tr><td>&quot;$24,779 &quot;</td><td>1</td></tr><tr><td>&quot;$17,707 &quot;</td><td>1</td></tr><tr><td>&quot;$26,675 &quot;</td><td>1</td></tr><tr><td>&quot;$36,563 &quot;</td><td>1</td></tr><tr><td>&quot;$12,189 &quot;</td><td>1</td></tr></tbody></table></div>
+<pre>
+Column: yearly_income
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (10, 2)</small><table border="1" class="dataframe"><thead><tr><th>yearly_income</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;$35,775 &quot;</td><td>1</td></tr><tr><td>&quot;$41,316 &quot;</td><td>1</td></tr><tr><td>&quot;$65,736 &quot;</td><td>1</td></tr><tr><td>&quot;$47,916 &quot;</td><td>1</td></tr><tr><td>&quot;$62,316 &quot;</td><td>1</td></tr><tr><td>&quot;$68,930 &quot;</td><td>1</td></tr><tr><td>&quot;$42,652 &quot;</td><td>1</td></tr><tr><td>&quot;$42,120 &quot;</td><td>1</td></tr><tr><td>&quot;$71,740 &quot;</td><td>1</td></tr><tr><td>&quot;$44,816 &quot;</td><td>1</td></tr></tbody></table></div>
+<pre>
+Column: total_debt
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (10, 2)</small><table border="1" class="dataframe"><thead><tr><th>total_debt</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;$0 &quot;</td><td>5</td></tr><tr><td>&quot;$51,430 &quot;</td><td>1</td></tr><tr><td>&quot;$41,938 &quot;</td><td>1</td></tr><tr><td>&quot;$53,919 &quot;</td><td>1</td></tr><tr><td>&quot;$32,768 &quot;</td><td>1</td></tr><tr><td>&quot;$57,746 &quot;</td><td>1</td></tr><tr><td>&quot;$37,315 &quot;</td><td>1</td></tr><tr><td>&quot;$72,619 &quot;</td><td>1</td></tr><tr><td>&quot;$108,684 &quot;</td><td>1</td></tr><tr><td>&quot;$14,408 &quot;</td><td>1</td></tr></tbody></table></div>
+<pre>
+Column: monthly_discretionary_limits
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (10, 2)</small><table border="1" class="dataframe"><thead><tr><th>monthly_discretionary_limits</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;$1,479 &quot;</td><td>2</td></tr><tr><td>&quot;$1,932 &quot;</td><td>2</td></tr><tr><td>&quot;$1,291 &quot;</td><td>1</td></tr><tr><td>&quot;$3,028 &quot;</td><td>1</td></tr><tr><td>&quot;$1,165 &quot;</td><td>1</td></tr><tr><td>&quot;$1,485 &quot;</td><td>1</td></tr><tr><td>&quot;$2,421 &quot;</td><td>1</td></tr><tr><td>&quot;$1,664 &quot;</td><td>1</td></tr><tr><td>&quot;$1,867 &quot;</td><td>1</td></tr><tr><td>&quot;$1,859 &quot;</td><td>1</td></tr></tbody></table></div>
+</div>
+<div class='cell'><h2>Cell 6: Code</h2>
+<div class='code-title'>Code</div>
+<pre>transactions_1696 = transactions_valid.filter(pl.col(&quot;client_id&quot;) == 1696)
+cards_1696 = cards_valid.filter(pl.col(&quot;client_id&quot;) == 1696)
+users_1696 = users_valid.filter(pl.col(&quot;id&quot;) == 1696)
+
+eda_summary(&quot;transactions_user_1696&quot;, transactions_1696)
+eda_summary(&quot;cards_user_1696&quot;, cards_1696)
+eda_summary(&quot;users_user_1696&quot;, users_1696)</pre>
+<div class='output-title'>Output</div>
+<pre>
+TRANSACTIONS_USER_1696 EDA SUMMARY
+============================================================
+
+Shape:
+(30672, 12)
+
+Preview:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (5, 12)</small><table border="1" class="dataframe"><thead><tr><th>id</th><th>date</th><th>client_id</th><th>card_id</th><th>amount</th><th>use_chip</th><th>merchant_id</th><th>merchant_city</th><th>merchant_state</th><th>zip</th><th>mcc</th><th>errors</th></tr><tr><td>i64</td><td>str</td><td>i64</td><td>i64</td><td>str</td><td>str</td><td>i64</td><td>str</td><td>str</td><td>f64</td><td>i64</td><td>str</td></tr></thead><tbody><tr><td>7475539</td><td>&quot;2010-01-01 05:38:00&quot;</td><td>1696</td><td>2408</td><td>&quot;$4.02&quot;</td><td>&quot;Swipe Transaction&quot;</td><td>35451</td><td>&quot;Merritt Island&quot;</td><td>&quot;FL&quot;</td><td>32952.0</td><td>5812</td><td>null</td></tr><tr><td>7475586</td><td>&quot;2010-01-01 06:03:00&quot;</td><td>1696</td><td>2408</td><td>&quot;$9.68&quot;</td><td>&quot;Online Transaction&quot;</td><td>39021</td><td>&quot;ONLINE&quot;</td><td>null</td><td>null</td><td>4784</td><td>null</td></tr><tr><td>7475755</td><td>&quot;2010-01-01 06:53:00&quot;</td><td>1696</td><td>2408</td><td>&quot;$3.41&quot;</td><td>&quot;Swipe Transaction&quot;</td><td>75781</td><td>&quot;Merritt Island&quot;</td><td>&quot;FL&quot;</td><td>32953.0</td><td>5411</td><td>null</td></tr><tr><td>7477220</td><td>&quot;2010-01-01 12:18:00&quot;</td><td>1696</td><td>2408</td><td>&quot;$9.94&quot;</td><td>&quot;Online Transaction&quot;</td><td>50404</td><td>&quot;ONLINE&quot;</td><td>null</td><td>null</td><td>4784</td><td>null</td></tr><tr><td>7477493</td><td>&quot;2010-01-01 13:11:00&quot;</td><td>1696</td><td>2408</td><td>&quot;$-89.00&quot;</td><td>&quot;Swipe Transaction&quot;</td><td>61195</td><td>&quot;Merritt Island&quot;</td><td>&quot;FL&quot;</td><td>32952.0</td><td>5541</td><td>null</td></tr></tbody></table></div>
+<pre>
+Schema:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (12, 2)</small><table border="1" class="dataframe"><thead><tr><th>column</th><th>dtype</th></tr><tr><td>str</td><td>str</td></tr></thead><tbody><tr><td>&quot;id&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;date&quot;</td><td>&quot;String&quot;</td></tr><tr><td>&quot;client_id&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;card_id&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;amount&quot;</td><td>&quot;String&quot;</td></tr><tr><td>&hellip;</td><td>&hellip;</td></tr><tr><td>&quot;merchant_city&quot;</td><td>&quot;String&quot;</td></tr><tr><td>&quot;merchant_state&quot;</td><td>&quot;String&quot;</td></tr><tr><td>&quot;zip&quot;</td><td>&quot;Float64&quot;</td></tr><tr><td>&quot;mcc&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;errors&quot;</td><td>&quot;String&quot;</td></tr></tbody></table></div>
+<pre>
+Missing Values:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (12, 3)</small><table border="1" class="dataframe"><thead><tr><th>column</th><th>null_count</th><th>null_pct</th></tr><tr><td>str</td><td>i64</td><td>f64</td></tr></thead><tbody><tr><td>&quot;errors&quot;</td><td>29719</td><td>96.89</td></tr><tr><td>&quot;zip&quot;</td><td>9658</td><td>31.49</td></tr><tr><td>&quot;merchant_state&quot;</td><td>9308</td><td>30.35</td></tr><tr><td>&quot;id&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;date&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&hellip;</td><td>&hellip;</td><td>&hellip;</td></tr><tr><td>&quot;amount&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;use_chip&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;merchant_id&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;merchant_city&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;mcc&quot;</td><td>0</td><td>0.0</td></tr></tbody></table></div>
+<pre>
+Duplicate Rows:
+0
+
+Numeric Summary:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (9, 7)</small><table border="1" class="dataframe"><thead><tr><th>statistic</th><th>id</th><th>client_id</th><th>card_id</th><th>merchant_id</th><th>zip</th><th>mcc</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>&quot;count&quot;</td><td>30672.0</td><td>30672.0</td><td>30672.0</td><td>30672.0</td><td>21014.0</td><td>30672.0</td></tr><tr><td>&quot;null_count&quot;</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>9658.0</td><td>0.0</td></tr><tr><td>&quot;mean&quot;</td><td>1.4005e7</td><td>1696.0</td><td>2408.0</td><td>53092.584116</td><td>34455.128581</td><td>5332.883053</td></tr><tr><td>&quot;std&quot;</td><td>3.9072e6</td><td>0.0</td><td>0.0</td><td>13496.275373</td><td>11566.083914</td><td>538.350846</td></tr><tr><td>&quot;min&quot;</td><td>7.475539e6</td><td>1696.0</td><td>2408.0</td><td>246.0</td><td>2176.0</td><td>1711.0</td></tr><tr><td>&quot;25%&quot;</td><td>1.0547809e7</td><td>1696.0</td><td>2408.0</td><td>43293.0</td><td>32952.0</td><td>4784.0</td></tr><tr><td>&quot;50%&quot;</td><td>1.3911209e7</td><td>1696.0</td><td>2408.0</td><td>59935.0</td><td>32952.0</td><td>5499.0</td></tr><tr><td>&quot;75%&quot;</td><td>1.7422814e7</td><td>1696.0</td><td>2408.0</td><td>61195.0</td><td>32953.0</td><td>5541.0</td></tr><tr><td>&quot;max&quot;</td><td>2.0881133e7</td><td>1696.0</td><td>2408.0</td><td>99695.0</td><td>99504.0</td><td>9402.0</td></tr></tbody></table></div>
+<pre>
+Top Values for Text Columns:
+
+Column: date
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (10, 2)</small><table border="1" class="dataframe"><thead><tr><th>date</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;2015-08-14 14:14:00&quot;</td><td>3</td></tr><tr><td>&quot;2010-04-07 13:17:00&quot;</td><td>3</td></tr><tr><td>&quot;2012-07-26 07:55:00&quot;</td><td>3</td></tr><tr><td>&quot;2013-07-08 12:35:00&quot;</td><td>3</td></tr><tr><td>&quot;2010-03-17 07:37:00&quot;</td><td>3</td></tr><tr><td>&quot;2011-12-08 13:18:00&quot;</td><td>3</td></tr><tr><td>&quot;2014-01-14 07:36:00&quot;</td><td>3</td></tr><tr><td>&quot;2010-04-14 07:43:00&quot;</td><td>3</td></tr><tr><td>&quot;2014-05-16 13:06:00&quot;</td><td>3</td></tr><tr><td>&quot;2010-08-05 13:25:00&quot;</td><td>3</td></tr></tbody></table></div>
+<pre>
+Column: amount
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (10, 2)</small><table border="1" class="dataframe"><thead><tr><th>amount</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;$100.00&quot;</td><td>138</td></tr><tr><td>&quot;$99.00&quot;</td><td>137</td></tr><tr><td>&quot;$-51.00&quot;</td><td>136</td></tr><tr><td>&quot;$-99.00&quot;</td><td>136</td></tr><tr><td>&quot;$51.00&quot;</td><td>136</td></tr><tr><td>&quot;$98.00&quot;</td><td>131</td></tr><tr><td>&quot;$-98.00&quot;</td><td>131</td></tr><tr><td>&quot;$80.00&quot;</td><td>130</td></tr><tr><td>&quot;$53.00&quot;</td><td>128</td></tr><tr><td>&quot;$90.00&quot;</td><td>128</td></tr></tbody></table></div>
+<pre>
+Column: use_chip
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (3, 2)</small><table border="1" class="dataframe"><thead><tr><th>use_chip</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;Swipe Transaction&quot;</td><td>13339</td></tr><tr><td>&quot;Online Transaction&quot;</td><td>9303</td></tr><tr><td>&quot;Chip Transaction&quot;</td><td>8030</td></tr></tbody></table></div>
+<pre>
+Column: merchant_city
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (10, 2)</small><table border="1" class="dataframe"><thead><tr><th>merchant_city</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;Merritt Island&quot;</td><td>17003</td></tr><tr><td>&quot;ONLINE&quot;</td><td>9308</td></tr><tr><td>&quot;Vero Beach&quot;</td><td>281</td></tr><tr><td>&quot;Seattle&quot;</td><td>260</td></tr><tr><td>&quot;Louisville&quot;</td><td>201</td></tr><tr><td>&quot;Amsterdam&quot;</td><td>187</td></tr><tr><td>&quot;Rockledge&quot;</td><td>185</td></tr><tr><td>&quot;Las Vegas&quot;</td><td>184</td></tr><tr><td>&quot;Melbourne&quot;</td><td>171</td></tr><tr><td>&quot;Oceanside&quot;</td><td>164</td></tr></tbody></table></div>
+<pre>
+Column: merchant_state
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (10, 2)</small><table border="1" class="dataframe"><thead><tr><th>merchant_state</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;FL&quot;</td><td>18694</td></tr><tr><td>null</td><td>9308</td></tr><tr><td>&quot;KY&quot;</td><td>371</td></tr><tr><td>&quot;WA&quot;</td><td>281</td></tr><tr><td>&quot;MA&quot;</td><td>229</td></tr><tr><td>&quot;NY&quot;</td><td>199</td></tr><tr><td>&quot;NV&quot;</td><td>187</td></tr><tr><td>&quot;Netherlands&quot;</td><td>187</td></tr><tr><td>&quot;VA&quot;</td><td>167</td></tr><tr><td>&quot;SC&quot;</td><td>147</td></tr></tbody></table></div>
+<pre>
+Column: errors
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (10, 2)</small><table border="1" class="dataframe"><thead><tr><th>errors</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>null</td><td>29719</td></tr><tr><td>&quot;Insufficient Balance&quot;</td><td>714</td></tr><tr><td>&quot;Technical Glitch&quot;</td><td>56</td></tr><tr><td>&quot;Bad PIN&quot;</td><td>54</td></tr><tr><td>&quot;Bad CVV&quot;</td><td>37</td></tr><tr><td>&quot;Bad Expiration&quot;</td><td>35</td></tr><tr><td>&quot;Bad Card Number&quot;</td><td>31</td></tr><tr><td>&quot;Bad Zipcode&quot;</td><td>23</td></tr><tr><td>&quot;Bad PIN,Insufficient Balance&quot;</td><td>2</td></tr><tr><td>&quot;Bad Zipcode,Insufficient Balan…</td><td>1</td></tr></tbody></table></div>
+<pre>
+CARDS_USER_1696 EDA SUMMARY
+============================================================
+
+Shape:
+(1, 13)
+
+Preview:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (1, 13)</small><table border="1" class="dataframe"><thead><tr><th>id</th><th>client_id</th><th>card_brand</th><th>card_type</th><th>card_number</th><th>expires</th><th>cvv</th><th>has_chip</th><th>num_cards_issued</th><th>credit_limit</th><th>acct_open_date</th><th>year_pin_last_changed</th><th>card_on_dark_web</th></tr><tr><td>i64</td><td>i64</td><td>str</td><td>str</td><td>i64</td><td>str</td><td>i64</td><td>str</td><td>i64</td><td>str</td><td>str</td><td>i64</td><td>str</td></tr></thead><tbody><tr><td>2408</td><td>1696</td><td>&quot;Mastercard&quot;</td><td>&quot;Debit&quot;</td><td>5412731781518758</td><td>&quot;05/2018&quot;</td><td>599</td><td>&quot;YES&quot;</td><td>2</td><td>&quot;$12047&quot;</td><td>&quot;04/2000&quot;</td><td>2008</td><td>&quot;No&quot;</td></tr></tbody></table></div>
+<pre>
+Schema:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (13, 2)</small><table border="1" class="dataframe"><thead><tr><th>column</th><th>dtype</th></tr><tr><td>str</td><td>str</td></tr></thead><tbody><tr><td>&quot;id&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;client_id&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;card_brand&quot;</td><td>&quot;String&quot;</td></tr><tr><td>&quot;card_type&quot;</td><td>&quot;String&quot;</td></tr><tr><td>&quot;card_number&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&hellip;</td><td>&hellip;</td></tr><tr><td>&quot;num_cards_issued&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;credit_limit&quot;</td><td>&quot;String&quot;</td></tr><tr><td>&quot;acct_open_date&quot;</td><td>&quot;String&quot;</td></tr><tr><td>&quot;year_pin_last_changed&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;card_on_dark_web&quot;</td><td>&quot;String&quot;</td></tr></tbody></table></div>
+<pre>
+Missing Values:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (13, 3)</small><table border="1" class="dataframe"><thead><tr><th>column</th><th>null_count</th><th>null_pct</th></tr><tr><td>str</td><td>i64</td><td>f64</td></tr></thead><tbody><tr><td>&quot;id&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;client_id&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;card_brand&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;card_type&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;card_number&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&hellip;</td><td>&hellip;</td><td>&hellip;</td></tr><tr><td>&quot;num_cards_issued&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;credit_limit&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;acct_open_date&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;year_pin_last_changed&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;card_on_dark_web&quot;</td><td>0</td><td>0.0</td></tr></tbody></table></div>
+<pre>
+Duplicate Rows:
+0
+
+Numeric Summary:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (9, 7)</small><table border="1" class="dataframe"><thead><tr><th>statistic</th><th>id</th><th>client_id</th><th>card_number</th><th>cvv</th><th>num_cards_issued</th><th>year_pin_last_changed</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>&quot;count&quot;</td><td>1.0</td><td>1.0</td><td>1.0</td><td>1.0</td><td>1.0</td><td>1.0</td></tr><tr><td>&quot;null_count&quot;</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td></tr><tr><td>&quot;mean&quot;</td><td>2408.0</td><td>1696.0</td><td>5.4127e15</td><td>599.0</td><td>2.0</td><td>2008.0</td></tr><tr><td>&quot;std&quot;</td><td>null</td><td>null</td><td>null</td><td>null</td><td>null</td><td>null</td></tr><tr><td>&quot;min&quot;</td><td>2408.0</td><td>1696.0</td><td>5.4127e15</td><td>599.0</td><td>2.0</td><td>2008.0</td></tr><tr><td>&quot;25%&quot;</td><td>2408.0</td><td>1696.0</td><td>5.4127e15</td><td>599.0</td><td>2.0</td><td>2008.0</td></tr><tr><td>&quot;50%&quot;</td><td>2408.0</td><td>1696.0</td><td>5.4127e15</td><td>599.0</td><td>2.0</td><td>2008.0</td></tr><tr><td>&quot;75%&quot;</td><td>2408.0</td><td>1696.0</td><td>5.4127e15</td><td>599.0</td><td>2.0</td><td>2008.0</td></tr><tr><td>&quot;max&quot;</td><td>2408.0</td><td>1696.0</td><td>5.4127e15</td><td>599.0</td><td>2.0</td><td>2008.0</td></tr></tbody></table></div>
+<pre>
+Top Values for Text Columns:
+
+Column: card_brand
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (1, 2)</small><table border="1" class="dataframe"><thead><tr><th>card_brand</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;Mastercard&quot;</td><td>1</td></tr></tbody></table></div>
+<pre>
+Column: card_type
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (1, 2)</small><table border="1" class="dataframe"><thead><tr><th>card_type</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;Debit&quot;</td><td>1</td></tr></tbody></table></div>
+<pre>
+Column: expires
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (1, 2)</small><table border="1" class="dataframe"><thead><tr><th>expires</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;05/2018&quot;</td><td>1</td></tr></tbody></table></div>
+<pre>
+Column: has_chip
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (1, 2)</small><table border="1" class="dataframe"><thead><tr><th>has_chip</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;YES&quot;</td><td>1</td></tr></tbody></table></div>
+<pre>
+Column: credit_limit
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (1, 2)</small><table border="1" class="dataframe"><thead><tr><th>credit_limit</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;$12047&quot;</td><td>1</td></tr></tbody></table></div>
+<pre>
+Column: acct_open_date
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (1, 2)</small><table border="1" class="dataframe"><thead><tr><th>acct_open_date</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;04/2000&quot;</td><td>1</td></tr></tbody></table></div>
+<pre>
+Column: card_on_dark_web
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (1, 2)</small><table border="1" class="dataframe"><thead><tr><th>card_on_dark_web</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;No&quot;</td><td>1</td></tr></tbody></table></div>
+<pre>
+USERS_USER_1696 EDA SUMMARY
+============================================================
+
+Shape:
+(1, 15)
+
+Preview:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (1, 15)</small><table border="1" class="dataframe"><thead><tr><th>id</th><th>current_age</th><th>retirement_age</th><th>birth_year</th><th>birth_month</th><th>gender</th><th>address</th><th>latitude</th><th>longitude</th><th>per_capita_income</th><th>yearly_income</th><th>total_debt</th><th>credit_score</th><th>num_credit_cards</th><th>monthly_discretionary_limits</th></tr><tr><td>i64</td><td>i64</td><td>i64</td><td>i64</td><td>i64</td><td>str</td><td>str</td><td>f64</td><td>f64</td><td>str</td><td>str</td><td>str</td><td>i64</td><td>i64</td><td>str</td></tr></thead><tbody><tr><td>1696</td><td>63</td><td>65</td><td>1956</td><td>12</td><td>&quot;Female&quot;</td><td>&quot;4461 Hill Street&quot;</td><td>28.32</td><td>-80.68</td><td>&quot;$26,339 &quot;</td><td>&quot;$53,702 &quot;</td><td>&quot;$85,160 &quot;</td><td>606</td><td>1</td><td>&quot;$2,238 &quot;</td></tr></tbody></table></div>
+<pre>
+Schema:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (15, 2)</small><table border="1" class="dataframe"><thead><tr><th>column</th><th>dtype</th></tr><tr><td>str</td><td>str</td></tr></thead><tbody><tr><td>&quot;id&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;current_age&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;retirement_age&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;birth_year&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;birth_month&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&hellip;</td><td>&hellip;</td></tr><tr><td>&quot;yearly_income&quot;</td><td>&quot;String&quot;</td></tr><tr><td>&quot;total_debt&quot;</td><td>&quot;String&quot;</td></tr><tr><td>&quot;credit_score&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;num_credit_cards&quot;</td><td>&quot;Int64&quot;</td></tr><tr><td>&quot;monthly_discretionary_limits&quot;</td><td>&quot;String&quot;</td></tr></tbody></table></div>
+<pre>
+Missing Values:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (15, 3)</small><table border="1" class="dataframe"><thead><tr><th>column</th><th>null_count</th><th>null_pct</th></tr><tr><td>str</td><td>i64</td><td>f64</td></tr></thead><tbody><tr><td>&quot;id&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;current_age&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;retirement_age&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;birth_year&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;birth_month&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&hellip;</td><td>&hellip;</td><td>&hellip;</td></tr><tr><td>&quot;yearly_income&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;total_debt&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;credit_score&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;num_credit_cards&quot;</td><td>0</td><td>0.0</td></tr><tr><td>&quot;monthly_discretionary_limits&quot;</td><td>0</td><td>0.0</td></tr></tbody></table></div>
+<pre>
+Duplicate Rows:
+0
+
+Numeric Summary:
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (9, 10)</small><table border="1" class="dataframe"><thead><tr><th>statistic</th><th>id</th><th>current_age</th><th>retirement_age</th><th>birth_year</th><th>birth_month</th><th>latitude</th><th>longitude</th><th>credit_score</th><th>num_credit_cards</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>&quot;count&quot;</td><td>1.0</td><td>1.0</td><td>1.0</td><td>1.0</td><td>1.0</td><td>1.0</td><td>1.0</td><td>1.0</td><td>1.0</td></tr><tr><td>&quot;null_count&quot;</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td></tr><tr><td>&quot;mean&quot;</td><td>1696.0</td><td>63.0</td><td>65.0</td><td>1956.0</td><td>12.0</td><td>28.32</td><td>-80.68</td><td>606.0</td><td>1.0</td></tr><tr><td>&quot;std&quot;</td><td>null</td><td>null</td><td>null</td><td>null</td><td>null</td><td>null</td><td>null</td><td>null</td><td>null</td></tr><tr><td>&quot;min&quot;</td><td>1696.0</td><td>63.0</td><td>65.0</td><td>1956.0</td><td>12.0</td><td>28.32</td><td>-80.68</td><td>606.0</td><td>1.0</td></tr><tr><td>&quot;25%&quot;</td><td>1696.0</td><td>63.0</td><td>65.0</td><td>1956.0</td><td>12.0</td><td>28.32</td><td>-80.68</td><td>606.0</td><td>1.0</td></tr><tr><td>&quot;50%&quot;</td><td>1696.0</td><td>63.0</td><td>65.0</td><td>1956.0</td><td>12.0</td><td>28.32</td><td>-80.68</td><td>606.0</td><td>1.0</td></tr><tr><td>&quot;75%&quot;</td><td>1696.0</td><td>63.0</td><td>65.0</td><td>1956.0</td><td>12.0</td><td>28.32</td><td>-80.68</td><td>606.0</td><td>1.0</td></tr><tr><td>&quot;max&quot;</td><td>1696.0</td><td>63.0</td><td>65.0</td><td>1956.0</td><td>12.0</td><td>28.32</td><td>-80.68</td><td>606.0</td><td>1.0</td></tr></tbody></table></div>
+<pre>
+Top Values for Text Columns:
+
+Column: gender
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (1, 2)</small><table border="1" class="dataframe"><thead><tr><th>gender</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;Female&quot;</td><td>1</td></tr></tbody></table></div>
+<pre>
+Column: address
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (1, 2)</small><table border="1" class="dataframe"><thead><tr><th>address</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;4461 Hill Street&quot;</td><td>1</td></tr></tbody></table></div>
+<pre>
+Column: per_capita_income
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (1, 2)</small><table border="1" class="dataframe"><thead><tr><th>per_capita_income</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;$26,339 &quot;</td><td>1</td></tr></tbody></table></div>
+<pre>
+Column: yearly_income
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (1, 2)</small><table border="1" class="dataframe"><thead><tr><th>yearly_income</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;$53,702 &quot;</td><td>1</td></tr></tbody></table></div>
+<pre>
+Column: total_debt
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (1, 2)</small><table border="1" class="dataframe"><thead><tr><th>total_debt</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;$85,160 &quot;</td><td>1</td></tr></tbody></table></div>
+<pre>
+Column: monthly_discretionary_limits
+</pre>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (1, 2)</small><table border="1" class="dataframe"><thead><tr><th>monthly_discretionary_limits</th><th>len</th></tr><tr><td>str</td><td>u32</td></tr></thead><tbody><tr><td>&quot;$2,238 &quot;</td><td>1</td></tr></tbody></table></div>
+</div>
+<div class='cell'><h2>Cell 7: Code</h2>
+<div class='code-title'>Code</div>
+<pre>MCC_PATH = Path(r&quot;C:\Users\William Matthew Tyle\OneDrive\Desktop\Great Learning\Assignment I\Code\mcc_codes.json&quot;)
+
+with open(MCC_PATH, &quot;r&quot;) as file:
+    mcc_codes = json.load(file)
+
+mcc_df = pl.DataFrame({
+    &quot;mcc&quot;: [int(code) for code in mcc_codes.keys()],
+    &quot;mcc_description&quot;: list(mcc_codes.values())
+})
+
+transactions_clean = (
+    transactions
+    .with_columns([
+        pl.col(&quot;date&quot;)
+        .str.strptime(pl.Datetime, &quot;%Y-%m-%d %H:%M:%S&quot;)
+        .alias(&quot;transaction_datetime&quot;),
+
+        pl.col(&quot;amount&quot;)
+        .str.replace_all(r&quot;[$,]&quot;, &quot;&quot;)
+        .cast(pl.Float64)
+        .alias(&quot;amount_clean&quot;)
+    ])
+    .join(mcc_df, on=&quot;mcc&quot;, how=&quot;left&quot;)
+)
+
+transactions_1696_clean = (
+    transactions_clean
+    .filter(pl.col(&quot;client_id&quot;) == 1696)
+    .with_columns([
+        pl.col(&quot;transaction_datetime&quot;).dt.strftime(&quot;%Y-%m&quot;).alias(&quot;year_month&quot;),
+        pl.col(&quot;transaction_datetime&quot;).dt.year().alias(&quot;year&quot;),
+        pl.col(&quot;transaction_datetime&quot;).dt.month().alias(&quot;month&quot;),
+
+        pl.when(pl.col(&quot;amount_clean&quot;) &gt; 0)
+        .then(pl.col(&quot;amount_clean&quot;))
+        .otherwise(0)
+        .alias(&quot;spend_amount&quot;),
+
+        pl.when(pl.col(&quot;amount_clean&quot;) &lt; 0)
+        .then(-pl.col(&quot;amount_clean&quot;))
+        .otherwise(0)
+        .alias(&quot;credit_amount&quot;)
+    ])
+)
+
+transactions_1696_clean.head()</pre>
+<div class='output-title'>Output</div>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (5, 20)</small><table border="1" class="dataframe"><thead><tr><th>id</th><th>date</th><th>client_id</th><th>card_id</th><th>amount</th><th>use_chip</th><th>merchant_id</th><th>merchant_city</th><th>merchant_state</th><th>zip</th><th>mcc</th><th>errors</th><th>transaction_datetime</th><th>amount_clean</th><th>mcc_description</th><th>year_month</th><th>year</th><th>month</th><th>spend_amount</th><th>credit_amount</th></tr><tr><td>i64</td><td>str</td><td>i64</td><td>i64</td><td>str</td><td>str</td><td>i64</td><td>str</td><td>str</td><td>f64</td><td>i64</td><td>str</td><td>datetime[μs]</td><td>f64</td><td>str</td><td>str</td><td>i32</td><td>i8</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>7475539</td><td>&quot;2010-01-01 05:38:00&quot;</td><td>1696</td><td>2408</td><td>&quot;$4.02&quot;</td><td>&quot;Swipe Transaction&quot;</td><td>35451</td><td>&quot;Merritt Island&quot;</td><td>&quot;FL&quot;</td><td>32952.0</td><td>5812</td><td>null</td><td>2010-01-01 05:38:00</td><td>4.02</td><td>&quot;Eating Places and Restaurants&quot;</td><td>&quot;2010-01&quot;</td><td>2010</td><td>1</td><td>4.02</td><td>0.0</td></tr><tr><td>7475586</td><td>&quot;2010-01-01 06:03:00&quot;</td><td>1696</td><td>2408</td><td>&quot;$9.68&quot;</td><td>&quot;Online Transaction&quot;</td><td>39021</td><td>&quot;ONLINE&quot;</td><td>null</td><td>null</td><td>4784</td><td>null</td><td>2010-01-01 06:03:00</td><td>9.68</td><td>&quot;Tolls and Bridge Fees&quot;</td><td>&quot;2010-01&quot;</td><td>2010</td><td>1</td><td>9.68</td><td>0.0</td></tr><tr><td>7475755</td><td>&quot;2010-01-01 06:53:00&quot;</td><td>1696</td><td>2408</td><td>&quot;$3.41&quot;</td><td>&quot;Swipe Transaction&quot;</td><td>75781</td><td>&quot;Merritt Island&quot;</td><td>&quot;FL&quot;</td><td>32953.0</td><td>5411</td><td>null</td><td>2010-01-01 06:53:00</td><td>3.41</td><td>&quot;Grocery Stores, Supermarkets&quot;</td><td>&quot;2010-01&quot;</td><td>2010</td><td>1</td><td>3.41</td><td>0.0</td></tr><tr><td>7477220</td><td>&quot;2010-01-01 12:18:00&quot;</td><td>1696</td><td>2408</td><td>&quot;$9.94&quot;</td><td>&quot;Online Transaction&quot;</td><td>50404</td><td>&quot;ONLINE&quot;</td><td>null</td><td>null</td><td>4784</td><td>null</td><td>2010-01-01 12:18:00</td><td>9.94</td><td>&quot;Tolls and Bridge Fees&quot;</td><td>&quot;2010-01&quot;</td><td>2010</td><td>1</td><td>9.94</td><td>0.0</td></tr><tr><td>7477493</td><td>&quot;2010-01-01 13:11:00&quot;</td><td>1696</td><td>2408</td><td>&quot;$-89.00&quot;</td><td>&quot;Swipe Transaction&quot;</td><td>61195</td><td>&quot;Merritt Island&quot;</td><td>&quot;FL&quot;</td><td>32952.0</td><td>5541</td><td>null</td><td>2010-01-01 13:11:00</td><td>-89.0</td><td>&quot;Service Stations&quot;</td><td>&quot;2010-01&quot;</td><td>2010</td><td>1</td><td>0.0</td><td>89.0</td></tr></tbody></table></div>
+</div>
+<div class='cell'><h2>Cell 8: Code</h2>
+<div class='code-title'>Code</div>
+<pre>monthly_summary_1696 = (
+    transactions_1696_clean
+    .group_by(&quot;year_month&quot;)
+    .agg([
+        pl.sum(&quot;spend_amount&quot;).alias(&quot;monthly_spend&quot;),
+        pl.sum(&quot;credit_amount&quot;).alias(&quot;monthly_credits&quot;),
+        pl.sum(&quot;amount_clean&quot;).alias(&quot;net_amount&quot;),
+        pl.len().alias(&quot;transaction_count&quot;)
+    ])
+    .sort(&quot;year_month&quot;)
+)
+
+category_summary_1696 = (
+    transactions_1696_clean
+    .group_by(&quot;mcc_description&quot;)
+    .agg([
+        pl.sum(&quot;spend_amount&quot;).alias(&quot;total_spend&quot;),
+        pl.len().alias(&quot;transaction_count&quot;)
+    ])
+    .sort(&quot;total_spend&quot;, descending=True)
+)
+
+display(monthly_summary_1696.head())
+display(category_summary_1696.head(10))</pre>
+<div class='output-title'>Output</div>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (5, 5)</small><table border="1" class="dataframe"><thead><tr><th>year_month</th><th>monthly_spend</th><th>monthly_credits</th><th>net_amount</th><th>transaction_count</th></tr><tr><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>u32</td></tr></thead><tbody><tr><td>&quot;2010-01&quot;</td><td>15585.91</td><td>4500.0</td><td>11085.91</td><td>305</td></tr><tr><td>&quot;2010-02&quot;</td><td>15724.15</td><td>4909.0</td><td>10815.15</td><td>322</td></tr><tr><td>&quot;2010-03&quot;</td><td>19327.88</td><td>5150.0</td><td>14177.88</td><td>348</td></tr><tr><td>&quot;2010-04&quot;</td><td>17248.73</td><td>4750.0</td><td>12498.73</td><td>294</td></tr><tr><td>&quot;2010-05&quot;</td><td>16707.66</td><td>4679.0</td><td>12028.66</td><td>310</td></tr></tbody></table></div>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (10, 3)</small><table border="1" class="dataframe"><thead><tr><th>mcc_description</th><th>total_spend</th><th>transaction_count</th></tr><tr><td>str</td><td>f64</td><td>u32</td></tr></thead><tbody><tr><td>&quot;Service Stations&quot;</td><td>602394.79</td><td>9016</td></tr><tr><td>&quot;Miscellaneous Food Stores&quot;</td><td>576850.77</td><td>8342</td></tr><tr><td>&quot;Tolls and Bridge Fees&quot;</td><td>89600.75</td><td>8908</td></tr><tr><td>&quot;Utilities - Electric, Gas, Wat…</td><td>37122.2</td><td>226</td></tr><tr><td>&quot;Insurance Sales, Underwriting&quot;</td><td>25083.94</td><td>85</td></tr><tr><td>&quot;Money Transfer&quot;</td><td>23460.0</td><td>200</td></tr><tr><td>&quot;Department Stores&quot;</td><td>18794.34</td><td>213</td></tr><tr><td>&quot;Wholesale Clubs&quot;</td><td>17908.16</td><td>226</td></tr><tr><td>&quot;Automotive Service Shops&quot;</td><td>17110.41</td><td>204</td></tr><tr><td>&quot;Grocery Stores, Supermarkets&quot;</td><td>12672.8</td><td>695</td></tr></tbody></table></div>
+</div>
+<div class='cell'><h2>Cell 9: Code</h2>
+<div class='code-title'>Code</div>
+<pre></pre>
+</div>
+<div class='cell'><h2>Cell 10: Code</h2>
+<div class='code-title'>Code</div>
+<pre>def assign_category_bucket(description):
+    description = str(description).lower()
+
+    if &quot;grocery&quot; in description or &quot;food stores&quot; in description:
+        return &quot;Groceries&quot;
+    elif &quot;restaurant&quot; in description or &quot;fast food&quot; in description or &quot;eating places&quot; in description:
+        return &quot;Dining&quot;
+    elif &quot;service stations&quot; in description or &quot;automotive&quot; in description or &quot;tolls&quot; in description:
+        return &quot;Transportation&quot;
+    elif &quot;utilities&quot; in description:
+        return &quot;Utilities&quot;
+    elif &quot;department&quot; in description or &quot;wholesale&quot; in description or &quot;discount&quot; in description:
+        return &quot;Shopping&quot;
+    elif &quot;insurance&quot; in description:
+        return &quot;Insurance&quot;
+    elif &quot;money transfer&quot; in description:
+        return &quot;Transfers&quot;
+    else:
+        return &quot;Other&quot;
+
+
+transactions_1696_clean = transactions_1696_clean.with_columns(
+    pl.col(&quot;mcc_description&quot;)
+    .map_elements(assign_category_bucket, return_dtype=pl.String)
+    .alias(&quot;category_bucket&quot;)
+)
+
+category_bucket_summary_1696 = (
+    transactions_1696_clean
+    .group_by(&quot;category_bucket&quot;)
+    .agg([
+        pl.sum(&quot;spend_amount&quot;).alias(&quot;total_spend&quot;),
+        pl.len().alias(&quot;transaction_count&quot;)
+    ])
+    .sort(&quot;total_spend&quot;, descending=True)
+)
+
+display(category_bucket_summary_1696)</pre>
+<div class='output-title'>Output</div>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (8, 3)</small><table border="1" class="dataframe"><thead><tr><th>category_bucket</th><th>total_spend</th><th>transaction_count</th></tr><tr><td>str</td><td>f64</td><td>u32</td></tr></thead><tbody><tr><td>&quot;Transportation&quot;</td><td>710844.52</td><td>18132</td></tr><tr><td>&quot;Groceries&quot;</td><td>589523.57</td><td>9037</td></tr><tr><td>&quot;Other&quot;</td><td>189967.67</td><td>1469</td></tr><tr><td>&quot;Shopping&quot;</td><td>48084.53</td><td>536</td></tr><tr><td>&quot;Utilities&quot;</td><td>37122.2</td><td>226</td></tr><tr><td>&quot;Insurance&quot;</td><td>25083.94</td><td>85</td></tr><tr><td>&quot;Transfers&quot;</td><td>23460.0</td><td>200</td></tr><tr><td>&quot;Dining&quot;</td><td>10469.68</td><td>987</td></tr></tbody></table></div>
+</div>
+<div class='cell'><h2>Cell 11: Code</h2>
+<div class='code-title'>Code</div>
+<pre>category_trend_1696 = (
+    transactions_1696_clean
+    .group_by([&quot;year_month&quot;, &quot;category_bucket&quot;])
+    .agg([
+        pl.sum(&quot;spend_amount&quot;).alias(&quot;monthly_spend&quot;),
+        pl.len().alias(&quot;transaction_count&quot;)
+    ])
+    .sort([&quot;year_month&quot;, &quot;category_bucket&quot;])
+)
+
+display(category_trend_1696.head(20))</pre>
+<div class='output-title'>Output</div>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (20, 4)</small><table border="1" class="dataframe"><thead><tr><th>year_month</th><th>category_bucket</th><th>monthly_spend</th><th>transaction_count</th></tr><tr><td>str</td><td>str</td><td>f64</td><td>u32</td></tr></thead><tbody><tr><td>&quot;2010-01&quot;</td><td>&quot;Dining&quot;</td><td>223.68</td><td>10</td></tr><tr><td>&quot;2010-01&quot;</td><td>&quot;Groceries&quot;</td><td>7291.98</td><td>115</td></tr><tr><td>&quot;2010-01&quot;</td><td>&quot;Other&quot;</td><td>1857.28</td><td>19</td></tr><tr><td>&quot;2010-01&quot;</td><td>&quot;Shopping&quot;</td><td>115.66</td><td>1</td></tr><tr><td>&quot;2010-01&quot;</td><td>&quot;Transportation&quot;</td><td>6097.31</td><td>160</td></tr><tr><td>&hellip;</td><td>&hellip;</td><td>&hellip;</td><td>&hellip;</td></tr><tr><td>&quot;2010-03&quot;</td><td>&quot;Shopping&quot;</td><td>1469.3</td><td>14</td></tr><tr><td>&quot;2010-03&quot;</td><td>&quot;Transfers&quot;</td><td>340.0</td><td>3</td></tr><tr><td>&quot;2010-03&quot;</td><td>&quot;Transportation&quot;</td><td>9055.46</td><td>210</td></tr><tr><td>&quot;2010-03&quot;</td><td>&quot;Utilities&quot;</td><td>141.71</td><td>1</td></tr><tr><td>&quot;2010-04&quot;</td><td>&quot;Dining&quot;</td><td>25.19</td><td>8</td></tr></tbody></table></div>
+</div>
+<div class='cell'><h2>Cell 12: Code</h2>
+<div class='code-title'>Code</div>
+<pre>latest_month = (
+    transactions_1696_clean
+    .select(pl.col(&quot;year_month&quot;).max())
+    .item()
+)
+
+latest_month</pre>
+<div class='output-title'>Output</div>
+<pre>&#x27;2018-02&#x27;</pre>
+</div>
+<div class='cell'><h2>Cell 13: Code</h2>
+<div class='code-title'>Code</div>
+<pre>latest_month_summary = (
+    transactions_1696_clean
+    .filter(pl.col(&quot;year_month&quot;) == latest_month)
+    .group_by(&quot;category_bucket&quot;)
+    .agg([
+        pl.sum(&quot;spend_amount&quot;).alias(&quot;monthly_spend&quot;),
+        pl.len().alias(&quot;transaction_count&quot;)
+    ])
+    .sort(&quot;monthly_spend&quot;, descending=True)
+)
+
+display(latest_month_summary)</pre>
+<div class='output-title'>Output</div>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (6, 3)</small><table border="1" class="dataframe"><thead><tr><th>category_bucket</th><th>monthly_spend</th><th>transaction_count</th></tr><tr><td>str</td><td>f64</td><td>u32</td></tr></thead><tbody><tr><td>&quot;Transportation&quot;</td><td>7769.32</td><td>184</td></tr><tr><td>&quot;Groceries&quot;</td><td>4705.93</td><td>70</td></tr><tr><td>&quot;Other&quot;</td><td>4620.93</td><td>23</td></tr><tr><td>&quot;Insurance&quot;</td><td>283.57</td><td>1</td></tr><tr><td>&quot;Shopping&quot;</td><td>231.77</td><td>4</td></tr><tr><td>&quot;Dining&quot;</td><td>16.07</td><td>6</td></tr></tbody></table></div>
+</div>
+<div class='cell'><h2>Cell 14: Code</h2>
+<div class='code-title'>Code</div>
+<pre>import calendar
+import math
+from datetime import timedelta
+
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error, r2_score
+
+
+# -----------------------------
+# 1. Get user monthly limit
+# -----------------------------
+
+monthly_limit_1696 = (
+    users_1696
+    .select(
+        pl.col(&quot;monthly_discretionary_limits&quot;)
+        .str.replace_all(r&quot;[$, ]&quot;, &quot;&quot;)
+        .cast(pl.Float64)
+    )
+    .item()
+)
+
+
+# -----------------------------
+# 2. Prepare monthly model data
+# -----------------------------
+
+model_df = (
+    monthly_summary_1696
+    .with_columns([
+        (pl.col(&quot;year_month&quot;) + &quot;-01&quot;)
+        .str.strptime(pl.Date, &quot;%Y-%m-%d&quot;)
+        .alias(&quot;month_date&quot;)
+    ])
+    .sort(&quot;month_date&quot;)
+    .with_row_index(&quot;month_index&quot;)
+    .with_columns([
+        pl.col(&quot;month_date&quot;).dt.year().alias(&quot;year&quot;),
+        pl.col(&quot;month_date&quot;).dt.month().alias(&quot;month_num&quot;),
+        pl.col(&quot;monthly_spend&quot;).shift(1).alias(&quot;lag_1mo_spend&quot;),
+        pl.col(&quot;monthly_spend&quot;).shift(1).rolling_mean(3).alias(&quot;lag_3mo_avg_spend&quot;)
+    ])
+    .with_columns([
+        pl.col(&quot;lag_1mo_spend&quot;).fill_null(pl.col(&quot;monthly_spend&quot;).mean()),
+        pl.col(&quot;lag_3mo_avg_spend&quot;).fill_null(pl.col(&quot;monthly_spend&quot;).mean())
+    ])
+)
+
+latest_month = model_df.select(pl.col(&quot;year_month&quot;).max()).item()
+
+history_df = model_df.filter(pl.col(&quot;year_month&quot;) != latest_month)
+current_month_df = model_df.filter(pl.col(&quot;year_month&quot;) == latest_month)
+
+feature_cols = [
+    &quot;month_index&quot;,
+    &quot;year&quot;,
+    &quot;month_num&quot;,
+    &quot;monthly_credits&quot;,
+    &quot;transaction_count&quot;,
+    &quot;lag_1mo_spend&quot;,
+    &quot;lag_3mo_avg_spend&quot;
+]
+
+X_train = history_df.select(feature_cols).to_pandas()
+y_train = history_df.select(&quot;monthly_spend&quot;).to_pandas()[&quot;monthly_spend&quot;]
+
+X_current = current_month_df.select(feature_cols).to_pandas()
+
+
+# -----------------------------
+# 3. Train regression model
+# -----------------------------
+
+spend_model = LinearRegression()
+spend_model.fit(X_train, y_train)
+
+history_predictions = spend_model.predict(X_train)
+
+mae = mean_absolute_error(y_train, history_predictions)
+r2 = r2_score(y_train, history_predictions)
+
+
+# -----------------------------
+# 4. Predict projected month-end spend
+# -----------------------------
+
+raw_projected_month_end_spend = float(spend_model.predict(X_current)[0])
+
+current_mtd_spend = current_month_df.select(&quot;monthly_spend&quot;).item()
+
+# Guardrail: projected full-month spend cannot be below actual spend already observed.
+projected_month_end_spend = max(raw_projected_month_end_spend, current_mtd_spend)
+
+
+# -----------------------------
+# 5. Calculate days until limit
+# -----------------------------
+
+latest_transaction_date = (
+    transactions_1696_clean
+    .select(pl.col(&quot;transaction_datetime&quot;).max())
+    .item()
+)
+
+year = latest_transaction_date.year
+month = latest_transaction_date.month
+day_of_month = latest_transaction_date.day
+
+days_in_month = calendar.monthrange(year, month)[1]
+remaining_days_in_month = days_in_month - day_of_month
+
+projected_daily_spend_rate = projected_month_end_spend / days_in_month
+
+if current_mtd_spend &gt;= monthly_limit_1696:
+    days_until_limit = 0
+    limit_status = &quot;Already over monthly limit&quot;
+else:
+    remaining_limit = monthly_limit_1696 - current_mtd_spend
+    days_until_limit = math.ceil(remaining_limit / projected_daily_spend_rate)
+
+    if days_until_limit &gt; remaining_days_in_month:
+        limit_status = &quot;Not projected to hit limit this month&quot;
+    else:
+        limit_status = &quot;Projected to hit limit this month&quot;
+
+
+# -----------------------------
+# 6. Final dashboard-ready output
+# -----------------------------
+
+prediction_summary_1696 = pl.DataFrame({
+    &quot;user_id&quot;: [1696],
+    &quot;latest_month&quot;: [latest_month],
+    &quot;monthly_limit&quot;: [monthly_limit_1696],
+    &quot;month_to_date_spend&quot;: [round(current_mtd_spend, 2)],
+    &quot;raw_regression_projection&quot;: [round(raw_projected_month_end_spend, 2)],
+    &quot;projected_month_end_spend&quot;: [round(projected_month_end_spend, 2)],
+    &quot;projected_daily_spend_rate&quot;: [round(projected_daily_spend_rate, 2)],
+    &quot;days_until_limit&quot;: [days_until_limit],
+    &quot;limit_status&quot;: [limit_status],
+    &quot;model_mae&quot;: [round(mae, 2)],
+    &quot;model_r2&quot;: [round(r2, 4)]
+})
+
+display(prediction_summary_1696)</pre>
+<div class='output-title'>Output</div>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (1, 11)</small><table border="1" class="dataframe"><thead><tr><th>user_id</th><th>latest_month</th><th>monthly_limit</th><th>month_to_date_spend</th><th>raw_regression_projection</th><th>projected_month_end_spend</th><th>projected_daily_spend_rate</th><th>days_until_limit</th><th>limit_status</th><th>model_mae</th><th>model_r2</th></tr><tr><td>i64</td><td>str</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>f64</td><td>i64</td><td>str</td><td>f64</td><td>f64</td></tr></thead><tbody><tr><td>1696</td><td>&quot;2018-02&quot;</td><td>2238.0</td><td>17627.59</td><td>17087.15</td><td>17627.59</td><td>629.56</td><td>0</td><td>&quot;Already over monthly limit&quot;</td><td>676.86</td><td>0.757</td></tr></tbody></table></div>
+</div>
+<div class='cell'><h2>Cell 15: Code</h2>
+<div class='code-title'>Code</div>
+<pre>recommendations_1696 = pl.DataFrame({
+    &quot;rank&quot;: [1, 2, 3],
+    &quot;recommendation_type&quot;: [
+        &quot;transportation_cutback&quot;,
+        &quot;grocery_budget_cap&quot;,
+        &quot;merchant_review&quot;
+    ],
+    &quot;category_bucket&quot;: [
+        &quot;Transportation&quot;,
+        &quot;Groceries&quot;,
+        &quot;Other&quot;
+    ],
+    &quot;reason&quot;: [
+        &quot;Transportation is the largest current-month spending bucket.&quot;,
+        &quot;Groceries are the second-largest current-month spending bucket.&quot;,
+        &quot;Other spending is high and should be reviewed at the merchant level.&quot;
+    ],
+    &quot;recommended_action&quot;: [
+        &quot;Reduce fuel, toll, and auto-related discretionary trips for the rest of the month.&quot;,
+        &quot;Set a weekly grocery cap and review repeated food-store purchases.&quot;,
+        &quot;Review the largest uncategorized merchants and reclassify or reduce avoidable purchases.&quot;
+    ],
+    &quot;estimated_savings&quot;: [
+        round(7769.32 * 0.15, 2),
+        round(4705.93 * 0.10, 2),
+        round(4620.93 * 0.10, 2)
+    ]
+})
+
+display(recommendations_1696)</pre>
+<div class='output-title'>Output</div>
+<div><style>
+.dataframe > thead > tr,
+.dataframe > tbody > tr {
+  text-align: right;
+  white-space: pre-wrap;
+}
+</style>
+<small>shape: (3, 6)</small><table border="1" class="dataframe"><thead><tr><th>rank</th><th>recommendation_type</th><th>category_bucket</th><th>reason</th><th>recommended_action</th><th>estimated_savings</th></tr><tr><td>i64</td><td>str</td><td>str</td><td>str</td><td>str</td><td>f64</td></tr></thead><tbody><tr><td>1</td><td>&quot;transportation_cutback&quot;</td><td>&quot;Transportation&quot;</td><td>&quot;Transportation is the largest …</td><td>&quot;Reduce fuel, toll, and auto-re…</td><td>1165.4</td></tr><tr><td>2</td><td>&quot;grocery_budget_cap&quot;</td><td>&quot;Groceries&quot;</td><td>&quot;Groceries are the second-large…</td><td>&quot;Set a weekly grocery cap and r…</td><td>470.59</td></tr><tr><td>3</td><td>&quot;merchant_review&quot;</td><td>&quot;Other&quot;</td><td>&quot;Other spending is high and sho…</td><td>&quot;Review the largest uncategoriz…</td><td>462.09</td></tr></tbody></table></div>
+</div>
+<div class='cell'><h2>Cell 16: Code</h2>
+<div class='code-title'>Code</div>
+<pre>OUTPUT_DIR = Path(r&quot;C:\Users\William Matthew Tyle\OneDrive\Desktop\Great Learning\Assignment I\Output&quot;)
+OUTPUT_DIR.mkdir(exist_ok=True)
+
+monthly_summary_1696.write_csv(OUTPUT_DIR / &quot;monthly_summary_1696.csv&quot;)
+category_bucket_summary_1696.write_csv(OUTPUT_DIR / &quot;category_bucket_summary_1696.csv&quot;)
+category_trend_1696.write_csv(OUTPUT_DIR / &quot;category_trend_1696.csv&quot;)
+latest_month_summary.write_csv(OUTPUT_DIR / &quot;latest_month_summary_1696.csv&quot;)
+prediction_summary_1696.write_csv(OUTPUT_DIR / &quot;prediction_summary_1696.csv&quot;)
+recommendations_1696.write_csv(OUTPUT_DIR / &quot;recommendations_1696.csv&quot;)
+transactions_1696_clean.write_csv(OUTPUT_DIR / &quot;transactions_1696_clean.csv&quot;)
+
+print(&quot;Output files saved.&quot;)</pre>
+<div class='output-title'>Output</div>
+<pre>Output files saved.
+</pre>
+</div>
+</body></html>

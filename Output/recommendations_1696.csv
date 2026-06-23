@@ -1,0 +1,4 @@
+rank,recommendation_type,category_bucket,reason,recommended_action,estimated_savings
+1,transportation_cutback,Transportation,Transportation is the largest current-month spending bucket.,"Reduce fuel, toll, and auto-related discretionary trips for the rest of the month.",1165.4
+2,grocery_budget_cap,Groceries,Groceries are the second-largest current-month spending bucket.,Set a weekly grocery cap and review repeated food-store purchases.,470.59
+3,merchant_review,Other,Other spending is high and should be reviewed at the merchant level.,Review the largest uncategorized merchants and reclassify or reduce avoidable purchases.,462.09

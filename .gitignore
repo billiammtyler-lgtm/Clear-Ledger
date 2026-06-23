@@ -1,0 +1,23 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.pyo
+*.log
+*.err
+*.out
+
+# Local notebook/runtime artifacts
+.ipynb_checkpoints/
+.streamlit/secrets.toml
+
+# Local helper folders not needed for the GitHub project package
+Documents & Specs/
+Instructions/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Temporary PDF merge files
+_*.pdf
